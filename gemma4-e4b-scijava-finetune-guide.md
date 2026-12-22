@@ -86,21 +86,33 @@ This is 70% of the work. Goal: **1,000–5,000 high-quality QA/conversation rows
 
 | Source | Content |
 |---|---|
-| `scijava/scijava-common` docs | The Ops framework itself: `Op`, `OpService`, `ParameterInfo`, `OpService` discovery, `OpParser` |
-| `imagej/imagej-ops` (per-module docs) | Every op: `ops.filter`, `ops.transform`, `ops.pixels`, `ops.segment`, `ops.threshold`, `ops.deconvolve`, `ops.object`, `ops.affine`, `ops.intersect`… |
-| `imagej/docs.imagej.net` / imagej-ops wiki | Op documentation pages, "which op for which task" tables |
-| ImageJ1 + Fiji documentation | ImageJ user guide, macro language reference, plugins, update sites, ImageJ macro vs scripting |
-| ImageJ forum (imagej.scilience.org / forum.imagej.net) | Real Q&A threads — gold for conversational style |
-| Fiji blog / SciJava blog (blog.scijava.org) | Architecture explanations, ImageJ2 vs ImageJ1 |
-| javadocs of imglib2, scenet, imagej-common | Data models (`Img`, `ImgPlus`, `RandomAccessible`, axes), services, `NetCDF`, `TiffSaver`… |
-| SciJava Maven/pom ecosystem knowledge | Modules, dependencies, `@Parameter` annotations, `Op` metadata |
+| [scijava/scijava](https://github.com/scijava/scijava) | The Ops monorepo: `scijava-ops-api`/`-spi`/`-engine` (framework mechanics — `OpEnvironment`, `OpBuilder`, `OpInfo`, discovery, adaptation), `scijava-ops-image` (~470 ops with `@implNote op` javadoc: `filter`, `transform`, `pixels`, `segment`, `threshold`, `deconvolve`, `object`, `affine`, `intersect`…), plus the core SciJava components |
+| [scijava/scijava-common](https://github.com/scijava/scijava-common) | The legacy (pre-JPMS) framework: `Op`, `OpService`, `ParameterInfo`, `OpParser`, `@Parameter`/`@IntRange` annotations, op metadata — the API most existing code and docs reference |
+| [imagej/imagej-ops](https://github.com/imagej/imagej-ops) | The original per-module op library: every op in `ops.filter`, `ops.transform`, `ops.pixels`, `ops.segment`, `ops.threshold`, `ops.deconvolve`, `ops.object`, `ops.affine`, `ops.intersect` with javadoc signatures and parameter defaults |
+| [imagej/imagej](https://github.com/imagej/imagej) | ImageJ2 core + Fiji: `Img`, `ImgPlus`, `Dataset`, `LegacyService`, `ScriptService`, `ImageService` — the data-model and service layer under the ops |
+| [imagej/imagej.github.io](https://github.com/imagej/imagej.github.io) | The ImageJ documentation site (docs.imagej.net): user guide, macro language reference, scripting docs, "which op for which task" material |
+| [fiji/fiji](https://github.com/fiji/fiji) | The Fiji distribution: `pom-scijava`/`pom-fiji`, update-site machinery, bundled plugins — the ecosystem/update-site story |
+| [imglib/imglib2](https://github.com/imglib/imglib2) | The data model: `RandomAccessibleInterval`, `Cursor`, axes, views/transforms — source for data-model Q&A |
+| [imglib/imglib2-algorithm](https://github.com/imglib/imglib2-algorithm) | Low-level algorithms under the ops: convolution, Gaussian, EDT, connected components, FFT — "what does this op actually do?" answers |
+| [flimlib/flimj-ops](https://github.com/flimlib/flimj-ops) | FLIM-specific ops (phasor, lifetime fitting) — niche but a distinct op namespace worth covering |
+| [scijava/scripting](https://github.com/scijava/scripting) | Scripting-language support (`scijava-lsp-groovy`, `-jython`, `-ty`): Groovy/Jython/Python idioms for driving `OpService` from scripts |
 
 **Practical harvesting:** clone the repos and pull the doc sources:
 
 ```bash
-git clone --depth 1 https://github.com/scijava/scijava-common.git
-git clone --depth 1 https://github.com/imagej/imagej-ops.git
-git clone --depth 1 https://github.com/imagej/ij1-patcher.git  # optional, legacy bridge
+for repo in \
+    scijava/scijava \
+    scijava/scijava-common \
+    scijava/scripting \
+    imagej/imagej-ops \
+    imagej/imagej \
+    imagej/imagej.github.io \
+    fiji/fiji \
+    imglib/imglib2 \
+    imglib/imglib2-algorithm \
+    flimlib/flimj-ops; do
+  git clone --depth 1 "https://github.com/${repo}.git"
+done
 ```
 
 ### 3.2 Target dataset format
@@ -125,8 +137,8 @@ Write your dataset to cover these buckets (aim for rough balance):
 1. **Op service & framework mechanics** (~15%): what an `Op` is, op keys/categories, `OpService` discovery & priority, `OpParser` parameter mapping, `@Parameter`/`@IntRange` annotations, op metadata, how ImageJ2 ops differ from ImageJ1 `run()` commands, `Img` vs `ImgPlus` vs `RandomAccessible`.
 2. **Individual ops walkthroughs** (~30%): for each popular op — signature, parameters with defaults, input/output types, when to use it, examples in Java + Groovy + Python (PyImageJ): `ops.filter.gaussian`, `ops.transform.log`, `ops.pixels.max`, `ops.segment.watershed`, `ops.threshold.otsu`, `ops.object.counter`, `ops.deconvolve.richardsonLucy`, `ops.intersect.roi`, `ops.affine.rotate`, etc.
 3. **Task → op mapping** (~15%): "I want to denoise a stack" / "segment nuclei" / "measure particle count" → which ops, in which order, with gotchas (e.g., `img.convert(ImageModel.FLOAT)`, axis ordering XYZ vs ZYX).
-4. **Fiji ecosystem** (~20%): update sites, plugin installation, ImageJ1 macro language vs Jython/BeanShell/Groovy/JRuby, FIJI-specific distributions, `ImageJ`, `IJ`, `IJ1`, `LegacyService`, imp.getStackSize(), `run("Subtract Background...")`, Headless macros, batch processing.
-5. **Troubleshooting & misconceptions** (~10%): 8-bit vs 32-bit gotchas, LUT vs pixels, why an op returned null, ImageJ2 vs ImageJ1 confusion, common forum-style questions.
+4. **Fiji ecosystem** (~20%): update sites, plugin installation, ImageJ1 macro language vs Jython/BeanShell/Groovy/JRuby, FIJI-specific distributions, `ImageJ`, `IJ`, `IJ1`, `LegacyService`, imp.getStackSize(), `run("Subtract Background...")`, Headless macros, batch processing. Much of this is documented in the **ImageJ wiki** (`imagej.github.io` repo) — user-guide pages, macro reference, plugin docs — so harvest the wiki pages as primary source material here.
+5. **Troubleshooting & misconceptions** (~10%): 8-bit vs 32-bit gotchas, LUT vs pixels, why an op returned null, ImageJ2 vs ImageJ1 confusion. The wiki's FAQ, troubleshooting, and "ImageJ2 vs ImageJ1" pages are a rich source: turn each documented pitfall into a question/answer pair (not just a prose dump).
 6. **Scripting recipes** (~10%): multi-op pipelines, writing a plugin, registering a service, `OpService` usage from a script, PyImageJ/`scyjava` idioms.
 
 ### 3.4 Synthetic generation workflow
@@ -138,7 +150,7 @@ Per the datasets guide, generate QA pairs from your harvested source material wi
 
    > You are building a fine-tuning dataset. Using the SciJava op documentation for `ops.transform.log` below, generate 8 ChatML conversation examples where a user asks a question and an expert answers. Cover: basic usage, parameter defaults and ranges, input type requirements and common conversion pitfalls, Java + Groovy + ImageJ-macro equivalents, and one multi-turn follow-up (e.g., comparing log vs sqrt normalization). Answers must be technically accurate to the documentation and include code. Output strict JSON lines: `{"messages": [...]}`.
 
-3. **Generate from forum threads** (paste thread text): "Turn this forum Q&A into 2–3 clean, generalized conversation examples; keep the expert's technical content, remove thread noise, fix formatting."
+3. **Generate from wiki pages** (paste page text from the `imagej.github.io` repo): "Turn this wiki documentation page into 2–3 clean conversation examples: a user asks the question the page answers, an expert answers accurately and concisely. Cover the page's key facts and gotchas; fix formatting."
 4. **Diversify**: ask the generator to rephrase questions, vary personas (beginner macro user, Java plugin developer, bioimage analyst), and produce negative/contrast examples ("when *not* to use `ops.pixels.max`").
 5. **Clean aggressively**: deduplicate, drop hallucinated parameters (spot-check op signatures against the real javadocs!), drop rows where the answer is vague. Quality >> quantity.
 
@@ -152,7 +164,7 @@ import json, random
 from datasets import load_dataset
 
 rows = []
-for path in ["data/scijava_ops.jsonl", "data/fiji_ecosystem.jsonl", "data/forum_qa.jsonl"]:
+for path in ["data/scijava_ops.jsonl", "data/fiji_ecosystem.jsonl", "data/wiki_qa.jsonl"]:
     with open(path) as f:
         rows += [json.loads(line) for line in f if line.strip()]
 
