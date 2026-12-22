@@ -36,11 +36,16 @@ You have **8 GB**. Two viable paths:
 
 ### Local (this machine)
 
+Everything lives inside this repository directory (which is a git repo). The
+venv goes in `.venv/` here, the cloned source repos in `sources/`, datasets
+in `data/`, and training outputs in `outputs/`.
+
 ```bash
-# uv-managed environment (Python 3.14 may be too new for some CUDA wheels;
-# if wheel resolution fails, create with 3.12: uv venv --python 3.12)
-uv venv ~/venvs/gemma-fiji
-source ~/venvs/gemma-fiji/bin/activate
+# uv-managed environment, inside this directory
+# (Python 3.14 may be too new for some CUDA wheels;
+#  if wheel resolution fails, create with 3.12: uv venv .venv --python 3.12)
+uv venv .venv
+source .venv/bin/activate
 uv pip install "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git"
 uv pip install torch --index-url https://download.pytorch.org/whl/cu128
 uv pip install trl datasets accelerate bitsandbytes
@@ -97,9 +102,20 @@ This is 70% of the work. Goal: **1,000–5,000 high-quality QA/conversation rows
 | [flimlib/flimj-ops](https://github.com/flimlib/flimj-ops) | FLIM-specific ops (phasor, lifetime fitting) — niche but a distinct op namespace worth covering |
 | [scijava/scripting](https://github.com/scijava/scripting) | Scripting-language support (`scijava-lsp-groovy`, `-jython`, `-ty`): Groovy/Jython/Python idioms for driving `OpService` from scripts |
 
-**Practical harvesting:** clone the repos and pull the doc sources:
+**Practical harvesting:** clone the repos into a `sources/` folder and pull the
+doc sources. This directory is a git repository, so keep the clones (and the
+venv) out of git's history via `.gitignore` — appending entries is safe whether
+or not the file exists yet:
 
 ```bash
+# ignore the source clones and the local venv (no commits needed — just
+# make sure .gitignore exists and lists them)
+touch .gitignore
+grep -qxF 'sources/' .gitignore || echo 'sources/' >> .gitignore
+grep -qxF '.venv/' .gitignore  || echo '.venv/'  >> .gitignore
+
+# clone each repo into sources/<repo-name>
+mkdir -p sources
 for repo in \
     scijava/scijava \
     scijava/scijava-common \
@@ -111,9 +127,13 @@ for repo in \
     imglib/imglib2 \
     imglib/imglib2-algorithm \
     flimlib/flimj-ops; do
-  git clone --depth 1 "https://github.com/${repo}.git"
+  git clone --depth 1 "https://github.com/${repo}.git" "sources/$(basename "${repo}")"
 done
 ```
+
+> No `git commit`/`git push` anywhere in this workflow — cloning and ignoring is
+> the whole of the git interaction. (Pushing the merged model later goes to the
+> Hugging Face Hub via `push_to_hub_merged`, not git.)
 
 ### 3.2 Target dataset format
 
