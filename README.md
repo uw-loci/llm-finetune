@@ -8,7 +8,7 @@ adapters, merged models, or GGUF for inference.
 ## First test: Gemma 4 E4B × SciJava / ImageJ / Fiji
 
 Fine-tune **Gemma 4 E4B** (QLoRA, 4-bit) so it develops deep knowledge of
-**SciJava Ops** and the **ImageJ1 / Fiji ecosystem** — the ops framework,
+**SciJava Ops** and the **ImageJ / Fiji ecosystem** — the ops framework,
 imglib2 containers, plugin architecture, the macro language, scripting, update
 sites, debugging, and distribution packaging.
 

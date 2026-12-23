@@ -1,6 +1,6 @@
 # Fine-tuning Gemma 4 E4B for SciJava Ops & the ImageJ/Fiji Ecosystem
 
-A step-by-step guide to building a training dataset and fine-tuning **Gemma 4 E4B** with **Unsloth** so the model develops deep knowledge of **SciJava Ops** (`scijava-common`, `imagej-ops`) and the **ImageJ1 / Fiji ecosystem** (plugins, scripting, macro language, update sites, ImageJ2/Fiji architecture).
+A step-by-step guide to building a training dataset and fine-tuning **Gemma 4 E4B** with **Unsloth** so the model develops deep knowledge of **SciJava Ops** (`scijava-common`, `imagej-ops`) and the **ImageJ / Fiji ecosystem** (plugins, scripting, macro language, update sites, ImageJ2/Fiji architecture).
 
 Sources reviewed (retrieved 2026-12-22):
 
@@ -140,7 +140,7 @@ done
 Use the **OpenAI ChatML messages format** (what Hugging Face and Unsloth expect after standardization):
 
 ```json
-{"messages": [{"role": "user", "content": "What does the `ops.filter` category contain, and when would I use it?"}, {"role": "assistant", "content": "The `ops.filter` category groups operations that modify pixel intensities based on their neighbors: convolution, Gaussian blur, median filters, rank filters, dilate/erode, and Laplacian-based edge detection. You reach them via the op service as `ops.filter.gaussian(...)` in Java, `ops.filter.median(radius)` in Groovy, or `run(\"Gaussian Blur...\", ...)` in ImageJ1 macro..."}]}
+{"messages": [{"role": "user", "content": "What does the `ops.filter` category contain, and when would I use it?"}, {"role": "assistant", "content": "The `ops.filter` category groups operations that modify pixel intensities based on their neighbors: convolution, Gaussian blur, median filters, rank filters, dilate/erode, and Laplacian-based edge detection. You reach them via the op service as `ops.filter.gaussian(...)` in Java, `ops.filter.median(radius)` in Groovy, or `run(\"Gaussian Blur...\", ...)` in ImageJ macro..."}]}
 ```
 
 Rules of thumb from the Unsloth datasets guide:
@@ -154,11 +154,11 @@ Rules of thumb from the Unsloth datasets guide:
 
 Write your dataset to cover these buckets (aim for rough balance):
 
-1. **Op service & framework mechanics** (~15%): what an `Op` is, op keys/categories, `OpService` discovery & priority, `OpParser` parameter mapping, `@Parameter`/`@IntRange` annotations, op metadata, how ImageJ2 ops differ from ImageJ1 `run()` commands, `Img` vs `ImgPlus` vs `RandomAccessible`.
+1. **Op service & framework mechanics** (~15%): what an `Op` is, op keys/categories, `OpService` discovery & priority, `OpParser` parameter mapping, `@Parameter`/`@IntRange` annotations, op metadata, how ImageJ2 ops differ from ImageJ `run()` commands, `Img` vs `ImgPlus` vs `RandomAccessible`.
 2. **Individual ops walkthroughs** (~30%): for each popular op — signature, parameters with defaults, input/output types, when to use it, examples in Java + Groovy + Python (PyImageJ): `ops.filter.gaussian`, `ops.transform.log`, `ops.pixels.max`, `ops.segment.watershed`, `ops.threshold.otsu`, `ops.object.counter`, `ops.deconvolve.richardsonLucy`, `ops.intersect.roi`, `ops.affine.rotate`, etc.
 3. **Task → op mapping** (~15%): "I want to denoise a stack" / "segment nuclei" / "measure particle count" → which ops, in which order, with gotchas (e.g., `img.convert(ImageModel.FLOAT)`, axis ordering XYZ vs ZYX).
-4. **Fiji ecosystem** (~20%): update sites, plugin installation, ImageJ1 macro language vs Jython/BeanShell/Groovy/JRuby, FIJI-specific distributions, `ImageJ`, `IJ`, `IJ1`, `LegacyService`, imp.getStackSize(), `run("Subtract Background...")`, Headless macros, batch processing. Much of this is documented in the **ImageJ wiki** (`imagej.github.io` repo) — user-guide pages, macro reference, plugin docs — so harvest the wiki pages as primary source material here.
-5. **Troubleshooting & misconceptions** (~10%): 8-bit vs 32-bit gotchas, LUT vs pixels, why an op returned null, ImageJ2 vs ImageJ1 confusion. The wiki's FAQ, troubleshooting, and "ImageJ2 vs ImageJ1" pages are a rich source: turn each documented pitfall into a question/answer pair (not just a prose dump).
+4. **Fiji ecosystem** (~20%): update sites, plugin installation, ImageJ macro language vs Jython/BeanShell/Groovy/JRuby, FIJI-specific distributions, `ImageJ`, `IJ`, `IJ1`, `LegacyService`, imp.getStackSize(), `run("Subtract Background...")`, Headless macros, batch processing. Much of this is documented in the **ImageJ wiki** (`imagej.github.io` repo) — user-guide pages, macro reference, plugin docs — so harvest the wiki pages as primary source material here.
+5. **Troubleshooting & misconceptions** (~10%): 8-bit vs 32-bit gotchas, LUT vs pixels, why an op returned null, ImageJ2 vs ImageJ confusion. The wiki's FAQ, troubleshooting, and "ImageJ2 vs ImageJ" pages are a rich source: turn each documented pitfall into a question/answer pair (not just a prose dump).
 6. **Scripting recipes** (~10%): multi-op pipelines, writing a plugin, registering a service, `OpService` usage from a script, PyImageJ/`scyjava` idioms.
 
 ### 3.4 Synthetic generation workflow
@@ -366,7 +366,7 @@ _ = model.generate(
 )
 ```
 
-Check for: correct op categories and keys, plausible parameter defaults, correct data-model conversions (float for deconvolution, etc.), ImageJ1-vs-ImageJ2 disambiguation, and **no regression on general questions** (ask 2–3 non-domain questions too — this catches catastrophic forgetting from the fine-tune).
+Check for: correct op categories and keys, plausible parameter defaults, correct data-model conversions (float for deconvolution, etc.), ImageJ-vs-ImageJ2 disambiguation, and **no regression on general questions** (ask 2–3 non-domain questions too — this catches catastrophic forgetting from the fine-tune).
 
 ---
 
@@ -434,7 +434,7 @@ model.push_to_hub_merged(
 
 ```json
 {"messages": [{"role": "user", "content": "What is an Op in the SciJava Ops framework?"}, {"role": "assistant", "content": "An `Op` (from `org.scijava.ops.spi.Op`) is the unit of computation in the SciJava Ops system: a typed, parameterized algorithm declared on an `OpService`. Ops are discovered at runtime via the service (by category, name, and input/output types), so code can ask for \"an operation that computes a Gaussian blur on an IterableInterval\" without knowing the implementation. Each op carries metadata (categories like `filter` or `transform`, priority, cacheability) and its parameters are mapped by name from any input type via `OpParser`. In practice you use them as `ops.filter.gaussian(input, sigma)` in Java or Groovy — the service resolves the best-matching implementation for your input types."}]}
-{"messages": [{"role": "user", "content": "I ran a deconvolution op on my 8-bit RGB stack and got a weird result. What happened?"}, {"role": "assistant", "content": "Deconvolution almost certainly needs floating-point intensities. On an 8-bit (or RGB) input the op either fails to find a matching implementation or produces quantized garbage. Two things to fix: (1) convert first — `img.convert(ImageModel.FLOAT)` in Java, or `ops.pixels.type(img, ImageModel.FLOAT)` — and (2) if your input is RGB, split channels with `ops.transform.splitChannels` (or open with a hyperstack/channel-aware importer), deconvolve per channel, and merge with `ops.transform.mergeChannels`."}, {"role": "user", "content": "Is there a one-liner in ImageJ macro?"}, {"role": "assistant", "content": "In the ImageJ1/Fiji macro language the closest equivalents are plugin calls: `run(\"Richardson-Lucy Deconvolution\", ...)` (Fiji's PSF-based plugin, which handles 16-bit/32-bit internally), preceded by `run(\"32-bit\")` if your stack is 8/16-bit. Note the distinction: the macro `run(...)` dispatches ImageJ1 commands and FIJI plugins, while `ops.deconvolve.richardsonLucy(...)` is the ImageJ2 op service — both exist in Fiji, and which one you get depends on whether you're scripting macro language or Groovy/Jython."}]}
+{"messages": [{"role": "user", "content": "I ran a deconvolution op on my 8-bit RGB stack and got a weird result. What happened?"}, {"role": "assistant", "content": "Deconvolution almost certainly needs floating-point intensities. On an 8-bit (or RGB) input the op either fails to find a matching implementation or produces quantized garbage. Two things to fix: (1) convert first — `img.convert(ImageModel.FLOAT)` in Java, or `ops.pixels.type(img, ImageModel.FLOAT)` — and (2) if your input is RGB, split channels with `ops.transform.splitChannels` (or open with a hyperstack/channel-aware importer), deconvolve per channel, and merge with `ops.transform.mergeChannels`."}, {"role": "user", "content": "Is there a one-liner in ImageJ macro?"}, {"role": "assistant", "content": "In the ImageJ/Fiji macro language the closest equivalents are plugin calls: `run(\"Richardson-Lucy Deconvolution\", ...)` (Fiji's PSF-based plugin, which handles 16-bit/32-bit internally), preceded by `run(\"32-bit\")` if your stack is 8/16-bit. Note the distinction: the macro `run(...)` dispatches ImageJ commands and FIJI plugins, while `ops.deconvolve.richardsonLucy(...)` is the ImageJ2 op service — both exist in Fiji, and which one you get depends on whether you're scripting macro language or Groovy/Jython."}]}
 ```
 
 ---
