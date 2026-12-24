@@ -30,6 +30,9 @@ The full procedure lives in
 ```
 gemma4-e4b-scijava-finetune-guide.md   the step-by-step finetune guide
 assemble.py                            stage parts → jsonl, shuffle, 95/5 split
+train_gemma4_e4b.py                    QLoRA training (--smoke / --resume)
+tests/
+  smoke-test-instructions.md           step-by-step smoke-test runbook
 data/
   parts/                               QA batches, the source of truth
   scijava_ops.jsonl                    assembled: ops + task-mapping + scripting
@@ -38,6 +41,7 @@ data/
   train.jsonl / eval.jsonl             shuffled 95/5 split (seed 3407)
   EXPANSION.md                         handoff notes for growing the dataset
 sources/                               cloned corpus repos (gitignored)
+outputs/                               checkpoints, adapter, merged/GGUF (gitignored)
 .venv/                                 uv-managed environment (gitignored)
 ```
 
@@ -46,7 +50,13 @@ sources/                               cloned corpus repos (gitignored)
 ```bash
 uv venv .venv && .venv/bin/pip install unsloth   # see guide §1
 .venv/bin/python assemble.py                     # rebuild data/*.jsonl + split
+.venv/bin/python train_gemma4_e4b.py --smoke     # 60-step pipeline check
+.venv/bin/python train_gemma4_e4b.py             # full 2-epoch run
 ```
+
+Before training: stop any process holding VRAM (`llama-server` etc. — the
+3070/2000-Ada has only 8 GB) and make an HF token available (`HF_TOKEN` env
+or `hf auth login`) for the gated `unsloth/gemma-4-E4B-it` download.
 
 Regenerate or extend the data by editing files in `data/parts/` and re-running
 `assemble.py` — see `data/EXPANSION.md` for the pass-2 plan.
