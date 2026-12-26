@@ -1,0 +1,27 @@
+[project]
+name = "llm-finetune"
+version = "0.1.0"
+description = "Fine-tune Gemma 4 E4B (QLoRA) on SciJava Ops / ImageJ / Fiji QA data"
+requires-python = ">=3.12"
+dependencies = [
+    # Unsloth from git per gemma4-e4b-scijava-finetune-guide.md §1
+    "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git",
+    "torch",
+    "trl",
+    "datasets",
+    "accelerate",
+    "bitsandbytes",
+]
+
+[tool.uv]
+# Application repo (scripts + data), not an installable package.
+package = false
+
+# CUDA 12.8 wheels per the guide; explicit so nothing else resolves here.
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
