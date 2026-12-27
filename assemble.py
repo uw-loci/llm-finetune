@@ -9,10 +9,16 @@ PARTS = {
         "ops_framework", "ops_filter", "ops_threshold",
         "ops_morph_segment", "task_mapping",
         "scripting_a", "scripting_b",
+        "ops_framework_b", "ops_framework_b2",
+        "ops_math", "ops_math_b", "ops_transform",
+        "ops_features", "ops_create_geom", "ops_stats",
+        "ops_convert_logic", "ops_imagemoments",
+        "scripting_c", "task_mapping_b",
     ],
     "data/fiji_ecosystem.jsonl": [
         "ecosystem_a", "ecosystem_b",
         "troubleshooting_a", "troubleshooting_b",
+        "ecosystem_c", "troubleshooting_c",
     ],
     "data/wiki_qa.jsonl": [
         "wiki_qa_a", "wiki_qa_b",
