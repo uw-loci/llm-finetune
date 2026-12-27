@@ -13,6 +13,34 @@ Handoff notes for growing `data/` beyond the first pass. Read this together with
 - Bucket balance: framework 34 · ops 90 · task-mapping 48 · ecosystem 49 ·
   troubleshooting 41 · scripting 44 · wiki 32.
 
+## State after pass 2 (2026-12-25)
+
+- **656 rows** across 27 part files in `data/parts/`; `assemble.py` re-stages them
+  into `data/scijava_ops.jsonl` (433), `data/fiji_ecosystem.jsonl` (191),
+  `data/wiki_qa.jsonl` (32), then shuffles (`random.seed(3407)`) and splits
+  95/5 into `train.jsonl` (623) / `eval.jsonl` (33). Validation snippet:
+  TOTAL 656, DUPS none, LONG none.
+- Bucket balance: framework 54 · ops 170 · task-mapping 110 · ecosystem 102 ·
+  troubleshooting 89 · scripting 99 · wiki 32.
+- 14 new part files: `ops_framework_b` (12), `ops_framework_b2` (8),
+  `ops_math` (11), `ops_math_b` (8), `ops_transform` (16), `ops_features` (10),
+  `ops_create_geom` (12), `ops_stats` (8), `ops_convert_logic` (8),
+  `ops_imagemoments` (7), `ecosystem_c` (53), `troubleshooting_c` (48),
+  `scripting_c` (55), `task_mapping_b` (62).
+- Vs the pass-2 targets: task-mapping 110/110 · ecosystem 102/100 ·
+  scripting 99/~100 · troubleshooting 89/~90 — all met. **Shortfalls:
+  ops 170/~220 and framework 54/~70** (the ops/framework mining passes came in
+  under their ~130/~36-row estimates). Total 656 is slightly below the 700–900
+  band; a small ops/framework depth pass would close the gap (see the
+  op-name coverage note below for what's still thin).
+- Material mined in pass 2: the untouched `@implNote op names=` categories
+  (math/transform/features/create/geom/stats/convert/logic/imageMoments),
+  scijava-common + scijava utilities (framework parts), the `scripting` repo
+  (scijava-lsp + per-language modules + script-editor), the wiki pages
+  `rois.md`/`kotlin.md`/`gradle.md`/`writing-ops.md`/`ij1-ij2-cheat-sheet.md`
+  and the ecosystem/troubleshooting backlog pages, and task→op combo rows
+  across Groovy/Python/BeanShell.
+
 ## Mechanics (how a pass works)
 
 1. **`data/parts/*.jsonl` is the source of truth.** Never edit the three assembled
@@ -64,45 +92,55 @@ EOF
 
 ## Where the remaining material is
 
-### Unmined wiki pages (`sources/imagej.github.io/_pages/`)
+### Remaining unmined wiki pages (`sources/imagej.github.io/_pages/`)
 
-- `develop/`: `writing-ops.md`, `tips.md`, `rois.md`, `plugins.md`,
-  `ij1-ij2-cheat-sheet.md`, `building-a-pom.md`, `uploading-plugins.md`,
-  `formats.md`, `kotlin.md`, `gradle.md`, `eclipse.md`, `ij1-plugins.md`,
-  `improving-the-code.md`, `dotfiles.md`, `cpp-tips.md`, `native-libraries.md`.
-- `learn/` and the main `develop/` set are fully mined (pass 1).
+- `develop/`: `eclipse.md`, `dotfiles.md`, `beginners-guide.md`,
+  `plugin-architecture.md`, `plugin-design-guidelines.md`, `tensorflow.md`,
+  `javassist.md`, `maven-and-eclipse.md`, and the IDE pages (`ides.md`,
+  `intellij.md`, `netbeans.md`, `javafx.md`, `supported-compilers.md`).
+- Pass 2 mined the rest of the pass-1 backlog (`plugins.md`,
+  `building-a-pom.md`, `uploading-plugins.md`, `formats.md`, `ij1-plugins.md`,
+  `native-libraries.md`, `cpp-tips.md`, `improving-the-code.md`, `tips.md`,
+  `ij1-ij2-cheat-sheet.md`, `rois.md`, `kotlin.md`, `gradle.md`,
+  `writing-ops.md`). `learn/` and the main `develop/` set were mined in pass 1.
 
-### Op-name coverage gap (bucket 2, currently 90 rows)
+### Op-name coverage (bucket 2, currently 170 rows)
 
 323 files carry `@implNote op names=` in `sources/scijava/scijava-ops-image`.
 Pass 1 covered filter (29), threshold (27), morphology/segmentation (~28).
-Untouched categories: math (67), transform (34), features (34), create (32),
-geom (30), stats (29), convert (21), imageMoments (28), logic (12).
-Grep the javadoc of each op for the description, then write
-"How do I X with SciJava Ops?" + Java/Groovy/Python call examples.
+Pass 2 covered the remaining categories at reduced depth: math
+(`ops_math`+`ops_math_b`, 19 rows), transform (16), features (10),
+create/geom (`ops_create_geom`, 12), stats (8), convert/logic
+(`ops_convert_logic`, 8), imageMoments (7). The remaining gap is **depth, not
+categories** — e.g. ~8 stats rows against 29 stats op files, ~19 math rows
+against 67 math op files. To deepen: grep the javadoc of each op for the
+description, then write "How do I X with SciJava Ops?" + Java/Groovy/Python
+call examples, grouping 8–12 ops per row where they share a theme.
 
 ### Source repos not yet deeply mined
 
-- `sources/fiji/fiji` — bin scripts, `config/`, pom/dependency structure.
-- `sources/imglib2/imglib2` — `Views`, `Cursor`/`Img`/`RandomAccessible`,
-  `OutOfBoundsFactory`, `Axes` (bucket 1/2 fodder).
 - `sources/imglib2-algorithm` — imgal-style algorithm implementations vs ops.
 - `sources/flimj-ops/flimj-ops` — FLIM ops namespace.
-- `sources/scijava-common` — LogService, CommandService, ModuleService, prefs.
-- `sources/scripting` — scijava-lsp(-groovy/-jython/-ty), BeanShell, Jython, JRuby.
 - `sources/imagej-ops/imagej-ops` — legacy `ops.*` namespace rows for
   namespace-migration Q&A.
+- Mined in pass 2: `sources/scijava-common` + `sources/scijava` utilities
+  (framework parts), `sources/scripting` (scripting_c), `sources/fiji/fiji`
+  bin/pom structure (ecosystem_c), `sources/imglib2/imglib2` core concepts
+  (framework parts).
 
-### Bucket growth targets for a second pass (~700–900 rows total)
+### Bucket growth — pass-2 targets vs actuals (338 → 656 rows)
 
-| bucket | now | target | add via |
-|---|---:|---:|---|
-| 1 framework | 34 | 70 | scijava-common, discovery, function, concurrent, imglib2 |
-| 2 ops | 90 | 220 | math/transform/features/create/geom/stats/convert op javadocs |
-| 3 task-mapping | 48 | 110 | more task→op combos, scripting languages |
-| 4 ecosystem | 49 | 100 | unmined learn/develop pages, fiji repo |
-| 5 troubleshooting | 41 | 90 | debugging/profiling/native-libraries/cpp-tips pages |
-| 6 scripting | 44 | 100 | scripting repo, ij1-ij2-cheat-sheet, rois, kotlin |
+| bucket | pass 1 | target | pass 2 | result |
+|---|---:|---:|---:|---|
+| 1 framework | 34 | 70 | 54 | short 16 |
+| 2 ops | 90 | 220 | 170 | short 50 |
+| 3 task-mapping | 48 | 110 | 110 | met |
+| 4 ecosystem | 49 | 100 | 102 | met |
+| 5 troubleshooting | 41 | 90 | 89 | met (~) |
+| 6 scripting | 44 | 100 | 99 | met (~) |
+| wiki | 32 | — | 32 | no target |
+
+(Mining methods per bucket are recorded in "State after pass 2" above.)
 
 ## Housekeeping
 
