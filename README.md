@@ -38,6 +38,7 @@ The full procedure lives in
 gemma4-e4b-scijava-finetune-guide.md   the step-by-step finetune guide
 assemble.py                            stage parts → jsonl, shuffle, 95/5 split
 train_gemma4.py                        QLoRA training (--model / --smoke / --resume)
+test_lora.py                           qualitative adapter test (--prompt / --base)
 tests/
   smoke-test-instructions.md           step-by-step smoke-test runbook
 data/
@@ -58,8 +59,10 @@ outputs/                               checkpoints, adapter, merged/GGUF (gitign
 uv venv .venv && .venv/bin/pip install unsloth   # see guide §1
 .venv/bin/python assemble.py                     # rebuild data/*.jsonl + split
 .venv/bin/python train_gemma4.py --smoke         # 60-step pipeline check
-.venv/bin/python train_gemma4.py                 # full 2-epoch run (E2B default)
+.venv/bin/python train_gemma4.py                 # full 3-epoch run (E2B default)
 .venv/bin/python train_gemma4.py --model <dir|repo>   # any other Gemma 4 model
+.venv/bin/python test_lora.py                    # qualitative test of the adapter
+.venv/bin/python test_lora.py --base             # same probes, un-adapted baseline
 ```
 
 Before training: stop any process holding VRAM (`llama-server` etc. — the
