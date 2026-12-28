@@ -1,21 +1,33 @@
-"""Fine-tune Gemma 4 E4B (QLoRA) on the SciJava / ImageJ / Fiji dataset.
+"""Fine-tune a Gemma 4 model (QLoRA) on the SciJava / ImageJ / Fiji dataset.
+
+Model-agnostic: the default --model is the local Gemma 4 E2B safetensors
+dir (the 8 GB laptop GPU cannot hold E4B — see memory/guide notes);
+pass --model for E4B or larger models later. The adapter is saved to
+outputs/<model-dir-name>-scijava-lora, derived from the model path, so
+runs for different models do not overwrite each other.
 
 Adapted from Unsloth's Gemma 4 SFT recipe for an 8 GB laptop GPU
 (RTX 2000 Ada), text-only, non-thinking chat template. See
 gemma4-e4b-scijava-finetune-guide.md §4–§5.
 
 Usage:
-    .venv/bin/python train_gemma4_e4b.py --smoke   # 60 steps, lr 2e-4
-    .venv/bin/python train_gemma4_e4b.py           # full run, 2 epochs, lr 1e-4
-    .venv/bin/python train_gemma4_e4b.py --resume  # resume from last checkpoint
+    .venv/bin/python train_gemma4.py --smoke   # 60 steps, lr 2e-4
+    .venv/bin/python train_gemma4.py           # full run, 2 epochs, lr 1e-4
+    .venv/bin/python train_gemma4.py --resume  # resume from last checkpoint
+    .venv/bin/python train_gemma4.py --model /path/to/other/gemma4/model
 
 Machine-specific notes:
-    * The model is pre-downloaded (HF safetensors, gemma-4 E4B it) at
-      ~/workspaces/llm/gguf/gemma_4/base — used as the --model default.
+    * The E2B checkpoint is pre-downloaded (HF safetensors) at
+      ~/workspaces/llm/safetensor/gemma_4/base/E2B — the --model default.
     * ~/.bashrc exports HF_HUB_OFFLINE=1 — cleared below before
       huggingface_hub is imported (matters for the Hub-repo fallback).
     * A local llama-server holding ~7 GB VRAM must be stopped first;
       the script warns (does not abort) if VRAM is too tight.
+    * offload_layers="auto" is kept as a safety net: the bf16 checkpoint
+      (9.6 GB for E2B, 16 GB for E4B) exceeds free VRAM, so layers the
+      GPU cannot hold stream from host RAM during training. Free desktop
+      apps first — it may need roughly 20 GiB of system RAM headroom on
+      the 30 GiB laptop.
 """
 
 # Must precede torch/unsloth/huggingface_hub imports: ~/.bashrc sets
@@ -35,8 +47,9 @@ parser.add_argument("--smoke", action="store_true",
 parser.add_argument("--resume", action="store_true",
                     help="resume from the latest checkpoint in outputs/")
 parser.add_argument("--model",
-                    default="/home/edward/workspaces/llm/gguf/gemma_4/base",
-                    help="local HF-format model dir, or a Hub repo id")
+                    default="/home/edward/workspaces/llm/safetensor/gemma_4/base/E2B",
+                    help="local HF-format model dir, or a Hub repo id "
+                         "(e.g. unsloth/gemma-4-E4B-it for a later run)")
 args = parser.parse_args()
 
 # ---------------------------------------------------------------- load model
@@ -45,6 +58,12 @@ model, tokenizer = FastModel.from_pretrained(
     dtype=None,               # auto-detect (bf16 on Ada)
     max_seq_length=1024,      # 8 GB budget; try 2048 if headroom allows
     load_in_4bit=True,        # QLoRA
+    # Safety net: a bf16 checkpoint larger than free VRAM (9.6 GB for
+    # E2B) would otherwise have the load-time device map spill bf16
+    # layers to CPU, which bnb refuses to quantize. Stream the layers
+    # that do not fit from host RAM instead (slower steps; needs free
+    # system RAM). "auto" is a no-op when everything fits on the GPU.
+    offload_layers="auto",
     full_finetuning=False,
     token=os.environ.get("HF_TOKEN"),
 )
@@ -78,6 +97,11 @@ tokenizer = get_chat_template(
     chat_template="gemma-4",   # NON-thinking: recommended for E2B/E4B
 )
 
+# Gemma 4 is multimodal, so Unsloth hands back a Processor, which lacks
+# the plain-tokenizer API (encode / pad_token_id). Token-level bookkeeping
+# below uses the wrapped tokenizer; the trainer keeps the processor.
+raw = getattr(tokenizer, "tokenizer", tokenizer)
+
 # ---------------------------------------------------------------- dataset
 from datasets import load_dataset
 
@@ -102,7 +126,7 @@ dataset = dataset.map(formatting_prompts_func, batched=True)
 
 # Rendered-length sanity check: rows exceeding max_seq_length are silently
 # truncated, so eyeball the distribution before trusting a run.
-lengths = sorted(len(tokenizer.encode(t)) for t in dataset["train"]["text"])
+lengths = sorted(len(raw.encode(t)) for t in dataset["train"]["text"])
 n = len(lengths)
 print(f"rendered tokens: min={lengths[0]} med={lengths[n // 2]} "
       f"p95={lengths[int(0.95 * n)]} max={lengths[-1]}")
@@ -152,8 +176,8 @@ trainer = train_on_responses_only(
 
 # Verify masking: -100 tokens should be the user turns.
 labels = trainer.train_dataset[0]["labels"]
-decoded = tokenizer.decode(
-    [tokenizer.pad_token_id if x == -100 else x for x in labels]
+decoded = raw.decode(
+    [raw.pad_token_id if x == -100 else x for x in labels]
 )
 n_masked = sum(1 for x in labels if x == -100)
 print(f"--- masking check: {n_masked}/{len(labels)} tokens masked ---")
@@ -164,7 +188,8 @@ trainer_stats = trainer.train(resume_from_checkpoint=True if args.resume else Fa
 print(trainer_stats)
 
 # ---------------------------------------------------------------- save adapter
-out = "outputs/gemma4-e4b-scijava-lora"
+# Derived from the model dir name so E2B / E4B / later runs never collide.
+out = f"outputs/{os.path.basename(args.model.rstrip('/')).lower()}-scijava-lora"
 model.save_pretrained(out)
 tokenizer.save_pretrained(out)
 print(f"adapter saved to {out} (merge + GGUF export: guide §7)")

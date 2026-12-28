@@ -2,6 +2,15 @@
 
 A step-by-step guide to building a training dataset and fine-tuning **Gemma 4 E4B** with **Unsloth** so the model develops deep knowledge of **SciJava Ops** (`scijava-common`, `imagej-ops`) and the **ImageJ / Fiji ecosystem** (plugins, scripting, macro language, update sites, ImageJ2/Fiji architecture).
 
+> **Status note (2026-12-27):** E4B QLoRA is structurally infeasible on the
+> 8 GB laptop GPU (the embedding-table floor alone exceeds VRAM — see §0).
+> The first local run therefore uses **Gemma 4 E2B**, downloaded at
+> `~/workspaces/llm/safetensor/gemma_4/base/E2B`. The training script has
+> been renamed to `train_gemma4.py` and is model-agnostic: `--model` selects
+> the checkpoint (local dir or Hub repo), and the adapter is saved to
+> `outputs/<model-name>-scijava-lora`. The E4B procedure below remains the
+> target for a later run (cloud or a larger local GPU).
+
 Sources reviewed (retrieved 2026-12-22):
 
 - [Fine-tuning LLMs Guide](https://unsloth.ai/docs/get-started/fine-tuning-llms-guide)

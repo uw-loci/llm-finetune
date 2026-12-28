@@ -1,12 +1,12 @@
 [project]
 name = "llm-finetune"
 version = "0.1.0"
-description = "Fine-tune Gemma 4 E4B (QLoRA) on SciJava Ops / ImageJ / Fiji QA data"
+description = "Fine-tune Gemma 4 models (QLoRA) on SciJava Ops / ImageJ / Fiji QA data"
 requires-python = ">=3.12"
 dependencies = [
-    # Unsloth from git per gemma4-e4b-scijava-finetune-guide.md §1
-    "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git",
+    "unsloth",
     "torch",
+    "torchvision",
     "trl",
     "datasets",
     "accelerate",
@@ -25,3 +25,6 @@ explicit = true
 
 [tool.uv.sources]
 torch = { index = "pytorch-cu128" }
+# Must come from the same cu128 index as torch: the PyPI torchvision
+# wheel is built against CUDA 13 and fails the runtime CUDA-major check.
+torchvision = { index = "pytorch-cu128" }

@@ -5,12 +5,19 @@ model with a hand-built training corpus distilled from real documentation and
 source code, then trains locally with [Unsloth](https://unsloth.ai) and exports
 adapters, merged models, or GGUF for inference.
 
-## First test: Gemma 4 E4B × SciJava / ImageJ / Fiji
+## First test: Gemma 4 E2B × SciJava / ImageJ / Fiji
 
-Fine-tune **Gemma 4 E4B** (QLoRA, 4-bit) so it develops deep knowledge of
+Fine-tune **Gemma 4 E2B** (QLoRA, 4-bit) so it develops deep knowledge of
 **SciJava Ops** and the **ImageJ / Fiji ecosystem** — the ops framework,
 imglib2 containers, plugin architecture, the macro language, scripting, update
 sites, debugging, and distribution packaging.
+
+E2B is the first local run because the 8 GB laptop GPU cannot hold E4B
+(measured: the embedding-table floor alone exceeds VRAM). The training
+script is model-agnostic — `--model` points at any local Gemma 4 dir or Hub
+repo, so an **E4B (or larger) run** can follow later from cloud or a bigger
+local GPU without code changes. Adapter output dirs are derived from the
+model name, so runs never collide.
 
 - **Corpus:** ten source repos (scijava, imagej, imglib2, scijava-common,
   imagej-ops, flimj-ops, fiji, scripting, imagej.github.io) shallow-cloned into
@@ -30,7 +37,7 @@ The full procedure lives in
 ```
 gemma4-e4b-scijava-finetune-guide.md   the step-by-step finetune guide
 assemble.py                            stage parts → jsonl, shuffle, 95/5 split
-train_gemma4_e4b.py                    QLoRA training (--smoke / --resume)
+train_gemma4.py                        QLoRA training (--model / --smoke / --resume)
 tests/
   smoke-test-instructions.md           step-by-step smoke-test runbook
 data/
@@ -50,13 +57,16 @@ outputs/                               checkpoints, adapter, merged/GGUF (gitign
 ```bash
 uv venv .venv && .venv/bin/pip install unsloth   # see guide §1
 .venv/bin/python assemble.py                     # rebuild data/*.jsonl + split
-.venv/bin/python train_gemma4_e4b.py --smoke     # 60-step pipeline check
-.venv/bin/python train_gemma4_e4b.py             # full 2-epoch run
+.venv/bin/python train_gemma4.py --smoke         # 60-step pipeline check
+.venv/bin/python train_gemma4.py                 # full 2-epoch run (E2B default)
+.venv/bin/python train_gemma4.py --model <dir|repo>   # any other Gemma 4 model
 ```
 
 Before training: stop any process holding VRAM (`llama-server` etc. — the
-3070/2000-Ada has only 8 GB) and make an HF token available (`HF_TOKEN` env
-or `hf auth login`) for the gated `unsloth/gemma-4-E4B-it` download.
+3070/2000-Ada has only 8 GB). The E2B checkpoint is already local
+(`~/workspaces/llm/safetensor/gemma_4/base/E2B`), so no download is needed;
+an HF token (`HF_TOKEN` env or `hf auth login`) is only required for the Hub
+fallback or a future gated download such as `unsloth/gemma-4-E4B-it`.
 
 Regenerate or extend the data by editing files in `data/parts/` and re-running
 `assemble.py` — see `data/EXPANSION.md` for the pass-2 plan.
