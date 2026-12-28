@@ -2,7 +2,7 @@
 
 Smoke test for `train_gemma4.py` (guide §5, step 1): 60 steps, lr 2e-4,
 to confirm the pipeline, chat template, masking, and VRAM fit before the
-full 2-epoch run.
+full 3-epoch run.
 
 **Default model: Gemma 4 E2B** (`~/workspaces/llm/safetensor/gemma_4/base/E2B`,
 9.6 GB bf16). E4B does not fit the 8 GB card locally — run it later via
@@ -51,10 +51,11 @@ cd ~/repos/loci/llm-finetune
 | Training | 60 steps, batch 1 × accum 8 ≈ 0.6 epochs (755 train rows). Loss starts ~4.5 (observed 2026-12-27); what matters is a steady downward trend and an `eval_loss` near the final train loss |
 | End | `trainer_stats` dict + `adapter saved to outputs/e2b-scijava-lora` (path derived from the model dir name) |
 
-Timing: observed 2026-12-27 — 60 steps in ~3 min (~2.2 s/it), because
-only the embedding is host-resident (decoder layers stay on the GPU).
-A full run (~189 steps) should take ~10–15 min. If decoder layers ever
-end up streamed over PCIe, budget 30–60 min instead.
+Timing: observed 2026-12-27 — smoke: 60 steps in ~3 min (~2.2 s/it);
+full 2-epoch run: 190 steps in 7:19 (~2.3 s/it), because only the
+embedding is host-resident (decoder layers stay on the GPU). A full run
+(285 steps at 3 epochs) should take ~11 min. If decoder layers ever end
+up streamed over PCIe, budget 30–60 min instead.
 
 ## 4. If it OOMs
 
@@ -67,9 +68,9 @@ Guide §8, in order:
 ## 5. Smoke passes → full run
 
 1. Restart llama-server with the usual command.
-2. Launch the full run (`--smoke` dropped: 2 epochs, lr 1e-4 — ~10–15 min
-   at the observed ~2.2 s/it; drop `outputs/checkpoint-60` first so the
-   smoke checkpoint can't be resumed by accident).
+2. Launch the full run (`--smoke` dropped: 3 epochs, lr 1e-4 — ~11 min
+   at the observed ~2.3 s/it; drop stale `outputs/checkpoint-*` dirs
+   first so an old checkpoint can't be resumed by accident).
    The server must be down *during* the full run too, so sequence it as:
    **server down → smoke → full run → server back up.**
 

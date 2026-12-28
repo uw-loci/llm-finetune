@@ -12,7 +12,7 @@ gemma4-e4b-scijava-finetune-guide.md §4–§5.
 
 Usage:
     .venv/bin/python train_gemma4.py --smoke   # 60 steps, lr 2e-4
-    .venv/bin/python train_gemma4.py           # full run, 2 epochs, lr 1e-4
+    .venv/bin/python train_gemma4.py           # full run, 3 epochs, lr 1e-4
     .venv/bin/python train_gemma4.py --resume  # resume from last checkpoint
     .venv/bin/python train_gemma4.py --model /path/to/other/gemma4/model
 
@@ -151,7 +151,7 @@ trainer = SFTTrainer(
         gradient_accumulation_steps=8,      # effective batch 8
         warmup_steps=10,
         **({"max_steps": 60, "learning_rate": 2e-4} if args.smoke
-           else {"num_train_epochs": 2, "learning_rate": 1e-4}),
+           else {"num_train_epochs": 3, "learning_rate": 1e-4}),
         eval_strategy="steps",
         eval_steps=100,
         logging_steps=1,
