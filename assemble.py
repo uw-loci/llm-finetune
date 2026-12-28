@@ -6,19 +6,21 @@ from collections import Counter
 
 PARTS = {
     "data/scijava_ops.jsonl": [
-        "ops_framework", "ops_filter", "ops_threshold",
-        "ops_morph_segment", "task_mapping",
+        "ops_framework", "ops_filter", "ops_threshold", "ops_threshold_b",
+        "ops_morph_segment", "ops_morph_b", "task_mapping",
         "scripting_a", "scripting_b",
-        "ops_framework_b", "ops_framework_b2",
+        "ops_framework_b", "ops_framework_b2", "ops_framework_c",
         "ops_math", "ops_math_b", "ops_transform",
         "ops_features", "ops_create_geom", "ops_stats",
         "ops_convert_logic", "ops_imagemoments",
         "scripting_c", "task_mapping_b",
+        "ops_flimj", "imglib_algorithm", "ops_framework_legacy", "ops_depth",
     ],
     "data/fiji_ecosystem.jsonl": [
         "ecosystem_a", "ecosystem_b",
         "troubleshooting_a", "troubleshooting_b",
         "ecosystem_c", "troubleshooting_c",
+        "ecosystem_d", "ecosystem_e", "ecosystem_f", "ecosystem_g",
     ],
     "data/wiki_qa.jsonl": [
         "wiki_qa_a", "wiki_qa_b",

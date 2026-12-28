@@ -41,6 +41,48 @@ Handoff notes for growing `data/` beyond the first pass. Read this together with
   and the ecosystem/troubleshooting backlog pages, and task→op combo rows
   across Groovy/Python/BeanShell.
 
+## State after pass 3 (2026-12-27)
+
+- **795 rows** across 38 part files in `data/parts/`; `assemble.py` re-stages them
+  into `data/scijava_ops.jsonl` (512), `data/fiji_ecosystem.jsonl` (251),
+  `data/wiki_qa.jsonl` (32), then shuffles (`random.seed(3407)`) and splits
+  95/5 into `train.jsonl` (755) / `eval.jsonl` (40). Validation snippet:
+  TOTAL 795, DUPS none, LONG none.
+- Bucket balance: framework 81 · ops 222 · task-mapping 110 · ecosystem 162 ·
+  troubleshooting 89 · scripting 99 · wiki 32.
+- 11 new part files: `ops_threshold_b` (5), `ops_morph_b` (8), `ops_depth` (11),
+  `ops_framework_c` (17), `ops_flimj` (10), `imglib_algorithm` (18),
+  `ops_framework_legacy` (10), `ecosystem_d` (13), `ecosystem_e` (14),
+  `ecosystem_f` (13), `ecosystem_g` (20).
+- Vs the pass-2 shortfalls: **ops 170 → 222 (+52)** and **framework 54 → 81
+  (+27)** — both gaps closed; total 795 lands inside the pass-2-era 700–900 band
+  but is still below the guide's 1,000–5,000-row goal (Path A local QLoRA at
+  `max_seq_length=1024` is feasible up to ~2k short rows, so 795 is trainable —
+  a pass 4 would add breadth/depth headroom, not feasibility).
+- The 13-page `develop/` wiki backlog is now fully mined (ecosystem_d–g, 60 rows
+  vs the 60–95 estimate): IJ1 plugin architecture & design guidelines (d),
+  Eclipse + m2e (e), IntelliJ/NetBeans/IDE-choice/dotfiles/supported-compilers
+  (f), beginner's guide + javassist + tensorflow + javafx (g). Overlap checks
+  were run against wiki_qa_a:8 (GenericDialog), wiki_qa_a:14 (IntelliJ setup),
+  wiki_qa_b:14 (Javassist overview), ecosystem_c:12/13/21 before writing.
+- Material mined in pass 3: scijava-ops-image morphology depth (Table2Ds,
+  thinning strategies, BlackTopHat), the 18 previously uncovered op files
+  (ops_depth: complexConjugateMultiply, shearView, padInputFFT family,
+  create.labelingMapping, image.ascii, distanceTransform, deconvolve,
+  topology), scijava-common services (framework_c: Pref/Parse/App/Plugin/
+  Thread/Text/Options services, Validated, Context, Gateway, ObjectService,
+  Named/Identifiable/Versioned/Locatable, CacheService, Service contracts,
+  plugin starter kit), both FLIM generations (flimj-ops legacy +
+  scijava-ops-flim, incl. FitParams/FitResults/FitWorker and the migration
+  diff), imglib2-algorithm in full (18 rows across all packages), the legacy
+  imagej-ops tree (35 namespaces + the legacy-only internals: coloc, help,
+  lookup/eval, join, linalg, identity, cached/bufferfactories, special,
+  Contingent/Environmental/CustomOpEnvironment).
+- Verification discipline held: every API/op signature checked against the
+  vendored sources before writing; two false claims caught post-write and fixed
+  (ImgMath↔Parsington in the eval row; the imglib2 `Identity` type-class
+  claim in the identity row — no such type exists in the vendored imglib2).
+
 ## Mechanics (how a pass works)
 
 1. **`data/parts/*.jsonl` is the source of truth.** Never edit the three assembled
@@ -94,53 +136,78 @@ EOF
 
 ### Remaining unmined wiki pages (`sources/imagej.github.io/_pages/`)
 
-- `develop/`: `eclipse.md`, `dotfiles.md`, `beginners-guide.md`,
-  `plugin-architecture.md`, `plugin-design-guidelines.md`, `tensorflow.md`,
-  `javassist.md`, `maven-and-eclipse.md`, and the IDE pages (`ides.md`,
-  `intellij.md`, `netbeans.md`, `javafx.md`, `supported-compilers.md`).
+- **Pass 3 mined the last 13-page `develop/` backlog** (`eclipse.md`,
+  `dotfiles.md`, `beginners-guide.md`, `plugin-architecture.md`,
+  `plugin-design-guidelines.md`, `tensorflow.md`, `javassist.md`,
+  `maven-and-eclipse.md`, `ides.md`, `intellij.md`, `netbeans.md`, `javafx.md`,
+  `supported-compilers.md`) → `ecosystem_d`–`ecosystem_g` (60 rows).
 - Pass 2 mined the rest of the pass-1 backlog (`plugins.md`,
   `building-a-pom.md`, `uploading-plugins.md`, `formats.md`, `ij1-plugins.md`,
   `native-libraries.md`, `cpp-tips.md`, `improving-the-code.md`, `tips.md`,
   `ij1-ij2-cheat-sheet.md`, `rois.md`, `kotlin.md`, `gradle.md`,
   `writing-ops.md`). `learn/` and the main `develop/` set were mined in pass 1.
+- Possible pass-4 candidates in `develop/` (check existing questions first —
+  several are likely already covered by pass-1/2 rows): `index.md`,
+  `updaterv1.md`, `updaterv2.md`, `source.md`, `javadoc.md`, `wish-list.md`,
+  `profiling.md`, `debian-notes.md`, `using-weka.md`, `ij1-unit-tests.md`,
+  `debugging.md`, `debugging-exercises.md`, `maven.md`, `github.md`,
+  `command-line.md`, `logging.md`.
 
-### Op-name coverage (bucket 2, currently 170 rows)
+### Op-name coverage (bucket 2, currently 222 rows)
 
 323 files carry `@implNote op names=` in `sources/scijava/scijava-ops-image`.
 Pass 1 covered filter (29), threshold (27), morphology/segmentation (~28).
 Pass 2 covered the remaining categories at reduced depth: math
 (`ops_math`+`ops_math_b`, 19 rows), transform (16), features (10),
 create/geom (`ops_create_geom`, 12), stats (8), convert/logic
-(`ops_convert_logic`, 8), imageMoments (7). The remaining gap is **depth, not
-categories** — e.g. ~8 stats rows against 29 stats op files, ~19 math rows
-against 67 math op files. To deepen: grep the javadoc of each op for the
-description, then write "How do I X with SciJava Ops?" + Java/Groovy/Python
-call examples, grouping 8–12 ops per row where they share a theme.
+(`ops_convert_logic`, 8), imageMoments (7). Pass 3 attacked the **depth gap**
+(+52 rows): `ops_depth` (11 — the 18 previously uncovered op files:
+complexConjugateMultiply, shear/unshearView, the padInputFFT/padShiftKernel
+families, create.labelingMapping, image.ascii, image.distanceTransform,
+deconvolve firstGuess/normalizationFactor + richardsonLucyTV, topology
+boxCount/eulerCharacteristic26N/26NFloating/eulerCorrection),
+`ops_threshold_b` (5 — local methods + remaining global methods),
+`ops_morph_b` (8 — Table2Ds, thinning, BlackTopHat vs topHat),
+`ops_flimj` (10 — both FLIM generations), `imglib_algorithm` (18 — the
+algorithm library behind the ops). Still thinner than the op-file counts:
+stats (~8 rows vs 29 op files) and math (~19 vs 67) — a pass-4 deepening
+would grep each op's javadoc and write "How do I X with SciJava Ops?" rows,
+grouping 8–12 ops per row where they share a theme.
 
 ### Source repos not yet deeply mined
 
-- `sources/imglib2-algorithm` — imgal-style algorithm implementations vs ops.
-- `sources/flimj-ops/flimj-ops` — FLIM ops namespace.
-- `sources/imagej-ops/imagej-ops` — legacy `ops.*` namespace rows for
-  namespace-migration Q&A.
+- **None left from the pass-2/3 backlog.** Mined in pass 3:
+  `sources/imglib2-algorithm` (imglib_algorithm, 18 rows),
+  `sources/flimj-ops` + `sources/scijava/scijava-ops-flim` (ops_flimj, 10
+  rows), the legacy `sources/imagej-ops` tree — 35 namespaces + legacy-only
+  internals (ops_framework_legacy, 10 rows) — plus the scijava-ops-image
+  depth passes (ops_depth, ops_morph_b, ops_threshold_b) and the
+  scijava-common service sweep (ops_framework_c).
 - Mined in pass 2: `sources/scijava-common` + `sources/scijava` utilities
   (framework parts), `sources/scripting` (scripting_c), `sources/fiji/fiji`
   bin/pom structure (ecosystem_c), `sources/imglib2/imglib2` core concepts
   (framework parts).
+- Pass-4 candidates if depth is wanted: the stats/math op-file tails in
+  scijava-ops-image (see the op-name coverage note), `sources/pom-scijava`
+  parent-POM internals, `sources/scijava-scripts` (the release tooling the
+  beginner's-guide rows reference).
 
-### Bucket growth — pass-2 targets vs actuals (338 → 656 rows)
+### Bucket growth — targets vs actuals (338 → 656 → 795 rows)
 
-| bucket | pass 1 | target | pass 2 | result |
-|---|---:|---:|---:|---|
-| 1 framework | 34 | 70 | 54 | short 16 |
-| 2 ops | 90 | 220 | 170 | short 50 |
-| 3 task-mapping | 48 | 110 | 110 | met |
-| 4 ecosystem | 49 | 100 | 102 | met |
-| 5 troubleshooting | 41 | 90 | 89 | met (~) |
-| 6 scripting | 44 | 100 | 99 | met (~) |
-| wiki | 32 | — | 32 | no target |
+| bucket | pass 1 | target | pass 2 | result | pass 3 |
+|---|---:|---:|---:|---|---:|
+| 1 framework | 34 | 70 | 54 | short 16 | 81 |
+| 2 ops | 90 | 220 | 170 | short 50 | 222 |
+| 3 task-mapping | 48 | 110 | 110 | met | 110 |
+| 4 ecosystem | 49 | 100 | 102 | met | 162 |
+| 5 troubleshooting | 41 | 90 | 89 | met (~) | 89 |
+| 6 scripting | 44 | 100 | 99 | met (~) | 99 |
+| wiki | 32 | — | 32 | no target | 32 |
 
-(Mining methods per bucket are recorded in "State after pass 2" above.)
+(Mining methods per bucket are recorded in "State after pass 2" and
+"State after pass 3" above. Pass-3 bucket targets: framework ≥ 70 (the
+pass-2 shortfall), ops depth +~50, ecosystem +60–95 from the 13-page wiki
+backlog — all met: 81 / 222 (+52) / 162 (+60).)
 
 ## Housekeeping
 
