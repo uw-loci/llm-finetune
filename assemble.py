@@ -15,6 +15,9 @@ PARTS = {
         "ops_convert_logic", "ops_imagemoments",
         "scripting_c", "task_mapping_b",
         "ops_flimj", "imglib_algorithm", "ops_framework_legacy", "ops_depth",
+        "scriptgen_groovy", "scriptgen_jython", "scriptgen_bean",
+        "scriptgen_macro", "scriptgen_python",
+        "canonical_a", "canonical_b", "canonical_c",
     ],
     "data/fiji_ecosystem.jsonl": [
         "ecosystem_a", "ecosystem_b",

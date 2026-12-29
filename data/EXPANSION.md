@@ -83,6 +83,69 @@ Handoff notes for growing `data/` beyond the first pass. Read this together with
   (ImgMath↔Parsington in the eval row; the imglib2 `Identity` type-class
   claim in the identity row — no such type exists in the vendored imglib2).
 
+## State after pass 4 (2026-12-29)
+
+- **1013 rows** across 46 part files in `data/parts/`; `assemble.py` re-stages them
+  into `data/scijava_ops.jsonl` (730), `data/fiji_ecosystem.jsonl` (251),
+  `data/wiki_qa.jsonl` (32), then shuffles (`random.seed(3407)`) and splits
+  95/5 into `train.jsonl` (962) / `eval.jsonl` (51). Validation: TOTAL 1013,
+  DUPS none, LONG none (max new-file answer 1459 chars).
+- Motivation: the 2-epoch QLoRA run + probe test showed the adapter learned
+  domain voice but not facts (repetition loops, hallucinated APIs, failed
+  canary) — coverage, not hardware, was the bottleneck. Pass 4 targeted
+  script generation (the user-facing goal) and anti-hallucination facts.
+- 8 new part files, +218 rows:
+  - **Script-generation corpus (WS1, 158 rows)**: `scriptgen_groovy` (40 —
+    ops-first Groovy: OpEnvironment, filter.mean+Nil, Computer/Function/inplace,
+    adaptation/conversion, @OpDependency, progress, parallelism, #@ parameters,
+    GenericDialog(Plus), PrefService), `scriptgen_jython` (40 — PyImageJ-era
+    Jython: ramp/watershed/ParticleAnalyzer, VirtualStack/BFVirtualStack,
+    Bio-Formats LIF import, Weaver.inline/method, headless sys.argv,
+    auto-imports, 3rd-party jars), `scriptgen_macro` (39 — verified macros:
+    resize/split-merge/normalize, ROI manager loops, Action Tools, exec +
+    WaitForCompletion, eval/call restrictions, AutoRun, bitwise packing,
+    File[] parameters), `scriptgen_python` (20 — PyImageJ/scyjava: gateways,
+    out= Computer syntax, StarDist/Cellpose templates, ROI conversion, env
+    pins), `scriptgen_bean` (19 — BeanShell: templates, type enforcement,
+    popup menus, Command Launcher, CIELAB threads, YCbCr composites).
+  - **Canonical/anti-hallucination (WS2, 60 rows)**: `canonical_a` (20 —
+    Updater db.xml DTD + CLI, full OpEnvironment surface, the
+    get()/getOp()/opListing() non-API, op exceptions with verbatim javadocs,
+    per-language ops invocation), `canonical_b` (20 — script parameters in
+    depth: choices/MESSAGE/visibility/persist, headless quoting, widget
+    table, GStrings, WindowManager patterns, JS anonymous interfaces and
+    load() libraries), `canonical_c` (20 — filter.gauss/filter.dog internals
+    from scijava-ops-image, @OpDependency arity matching + engine exceptions,
+    Hints API + setDefaultHints thread-safety, SCIFIO roles/limits,
+    legacy-vs-modern op registration).
+- Material mined: the `scripting/` wiki pages in full (jython examples ~2055
+  lines, macro, beanshell, groovy, javascript, generic-dialog, auto-imports,
+  parameters, headless, batch, user-input, comparisons), fiji-repo example
+  scripts (.ijm/.bsh/.py/.js/.groovy), `scijava-ops-tutorial` (13 Java files +
+  SciJavaOps.ipynb), the PyImageJ CellposeStarDist template, updater docs
+  (updaterv1/v2 + db.xml), scijava-ops-api/engine sources (OpEnvironment,
+  OpInfo, Hints, exceptions.impl), scijava-ops-image gauss/dog/watershed
+  internals, `libs/scifio.md`.
+- **WS3 repairs**: `scripting_b` row 8 opListing fix (earlier session) plus a
+  full dangling-cross-reference sweep (this session): ~223 rows in old parts
+  referenced "the X row" — meaningless to a flat QA trainer. Fixed in 5 passes
+  (regex neutralization + ~180 reviewed explicit rewrites across 20 files);
+  final scan: 0 remaining cross-row references. Four pre-existing text
+  corruptions repaired along the way (truncated sentences and an unbalanced
+  paren in task_mapping_b:42/49/59, ops_morph_b:3, ops_threshold_b:1).
+  External pointers (wiki pages, READMEs) were kept — only dataset-row
+  references were dangling.
+- Still open for a pass 5 (toward the 2,000+ goal): the stats/math op-file
+  tails (stats ~8 rows vs 29 op files; math ~19 vs 67 — group 8–12 ops per
+  row by theme), remaining `develop/` wiki pages (`command-line`, `logging`,
+  `debugging`, `profiling`, `javadoc`, `source`, `wish-list`, `maven`,
+  `github`, `debian-notes`, `using-weka`, `ij1-unit-tests`,
+  `debugging-exercises`), `sources/pom-scijava` and `sources/scijava-scripts`
+  internals.
+- Retraining notes (out of dataset scope): eval loss was still improving at
+  2 epochs — budget ≥3; re-test with sampling + a ≥600-token generation cap;
+  the run used the E2B base while the guide targets E4B.
+
 ## Mechanics (how a pass works)
 
 1. **`data/parts/*.jsonl` is the source of truth.** Never edit the three assembled
