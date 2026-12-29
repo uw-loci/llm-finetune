@@ -32,6 +32,44 @@ model name, so runs never collide.
 The full procedure lives in
 [`gemma4-e4b-scijava-finetune-guide.md`](gemma4-e4b-scijava-finetune-guide.md).
 
+## Evaluation reports — `/finetune_report`
+
+A project skill (`skills/finetune_report/`) that turns one fine-tuning cycle's
+logs into a **self-contained HTML evaluation report** — a single
+`file://`-openable page, no server or external assets. It pairs the training
+loss curve (was the run *healthy*?) with the probe answers (did the fine-tune
+actually *teach* anything?): a healthy curve with a failing probe suite is the
+most common outcome on small datasets, and the report exists to diagnose
+exactly that.
+
+**Inputs** — three logs, defaults resolved against the repo root:
+
+| Log | Default path | Produced by |
+| --- | --- | --- |
+| Training log | `full.log` | `train_gemma4.py` stdout |
+| Adapter probe log | `lora-adapter.log` | `test_lora.py` |
+| Base probe log | `lora-base.log` | `test_lora.py --base` |
+
+**Usage** — invoke from an agent session (Qwen Code, Claude Code, Codex, …):
+
+```
+/finetune_report                                 # defaults above
+/finetune_report <training-log> <adapter-log> <base-log>
+```
+
+Missing logs degrade gracefully rather than failing: no adapter log →
+training-health-only report; no base log → adapter-only comparison; no
+training log → probe-only report.
+
+**What it produces** — `finetune-report.html` next to the logs (unless a
+different name is given): verdict banner, per-probe score bars (adapter vs
+base; PASS ≥ 7, PARTIAL 4–6, FAIL ≤ 3), training loss curve with eval
+markers, failure-mode cards with verbatim evidence, probe-by-probe
+comparison table, what-changed-vs-base diagnosis, ordered next steps, and an
+evidence appendix. Model-agnostic: every fact — model paths, adapter paths,
+probe labels, scores — is parsed from the logs, never hardcoded; the logs'
+`mode:` lines are quoted verbatim in the appendix and footer.
+
 ## Repository layout
 
 ```
@@ -41,6 +79,10 @@ train_gemma4.py                        QLoRA training (--model / --smoke / --res
 test_lora.py                           qualitative adapter test (--prompt / --base)
 tests/
   smoke-test-instructions.md           step-by-step smoke-test runbook
+skills/
+  finetune_report/
+    SKILL.md                           skill definition + workflow
+    template.html                      report template (theme, loss chart)
 data/
   parts/                               QA batches, the source of truth
   scijava_ops.jsonl                    assembled: ops + task-mapping + scripting
@@ -73,3 +115,7 @@ fallback or a future gated download such as `unsloth/gemma-4-E4B-it`.
 
 Regenerate or extend the data by editing files in `data/parts/` and re-running
 `assemble.py` — see `data/EXPANSION.md` for the pass-2 plan.
+
+After a training + probe cycle, generate the HTML evaluation report from an
+agent session with `/finetune_report` (see
+[Evaluation reports](#evaluation-reports--finetune_report)).
